@@ -25,9 +25,13 @@ const THEME_KEY = 'srm_board_theme_v1';
 const ALLOWED_DOMAIN = 'el-pixel.com';
 const ADMIN_EMAILS = ['dmitriy.gusakov@el-pixel.com'];
 
+const isSameOriginHosting =
+  window.location.hostname === 'srm-board-elpixel.web.app' ||
+  window.location.hostname === 'srm-board-elpixel.firebaseapp.com';
+
 const firebaseConfig = {
   apiKey: 'AIzaSyC98MwHPH4QzOZ3YXnOhqn5t-eMe4h9F1M',
-  authDomain: 'srm-board-elpixel.firebaseapp.com',
+  authDomain: isSameOriginHosting ? window.location.hostname : 'srm-board-elpixel.firebaseapp.com',
   projectId: 'srm-board-elpixel',
   storageBucket: 'srm-board-elpixel.firebasestorage.app',
   messagingSenderId: '910110312380',
@@ -207,9 +211,12 @@ function renderGoogleSignInButton() {
     } catch (err) {
       const code = err?.code || '';
       if (code === 'auth/popup-blocked') {
-        authStatusText.textContent = 'Перенаправление на Google...';
-        await signInWithRedirect(auth, googleProvider);
-        return;
+        if (isSameOriginHosting) {
+          authStatusText.textContent = 'Перенаправление на Google...';
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        }
+        showAuthError('Всплывающее окно заблокировано браузером. Разрешите всплывающие окна или откройте доску через https://srm-board-elpixel.web.app/');
       } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         showAuthError('');
       } else if (code === 'auth/unauthorized-domain') {
