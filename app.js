@@ -67,6 +67,7 @@ let currentUser = null;
 let authReady = false;
 let activeSearch = '';
 let activePriority = 'all';
+let activeSort = 'newest';
 let activeMobileCol = 'all';
 let formTagsDraft = [];
 let formImagesDraft = [];
@@ -89,6 +90,7 @@ const logoutBtn = document.getElementById('logoutBtn');
 const boardEl = document.getElementById('board');
 const searchInput = document.getElementById('searchInput');
 const priorityFilter = document.getElementById('priorityFilter');
+const sortFilter = document.getElementById('sortFilter');
 const themeToggle = document.getElementById('themeToggle');
 const newTaskBtn = document.getElementById('newTaskBtn');
 const mobileTabs = document.getElementById('mobileTabs');
@@ -522,7 +524,7 @@ function compressImageFile(file, maxDim = 960, quality = 0.72, maxBytes = 220 * 
 // --- Rendering ---
 function getFilteredTasks() {
   const q = activeSearch.trim().toLowerCase();
-  return tasks.filter(t => {
+  const filtered = tasks.filter(t => {
     if (activePriority !== 'all' && t.priority !== activePriority) return false;
     if (!q) return true;
     const creator = getTaskCreatorInfo(t);
@@ -538,6 +540,14 @@ function getFilteredTasks() {
       )
     );
   });
+
+  if (activeSort === 'newest') {
+    return [...filtered].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  }
+  if (activeSort === 'oldest') {
+    return [...filtered].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  }
+  return filtered;
 }
 
 function updateStats() {
@@ -1237,6 +1247,11 @@ function bindEvents() {
 
   priorityFilter.addEventListener('change', (e) => {
     activePriority = e.target.value;
+    renderBoard();
+  });
+
+  sortFilter.addEventListener('change', (e) => {
+    activeSort = e.target.value;
     renderBoard();
   });
 
