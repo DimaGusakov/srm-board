@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true;
+    }
+    function isElPixel() {
+      return isSignedIn()
+        && request.auth.token.email.lower().matches('.*@el-pixel\\.com$');
+    }
+    function isAdmin() {
+      return isElPixel()
+        && request.auth.token.email.lower() == 'dmitriy.gusakov@el-pixel.com';
+    }
+
+    match /tasks/{taskId} {
+      allow read: if isElPixel();
+      allow create: if isElPixel()
+        && request.resource.data.status == 'todo'
+        && request.resource.data.createdByEmail.lower() == request.auth.token.email.lower();
+      allow update, delete: if isAdmin();
+    }
+
+    match /comments/{commentId} {
+      allow read: if isElPixel();
+      allow create: if isElPixel()
+        && request.resource.data.authorEmail.lower() == request.auth.token.email.lower();
+      allow delete: if isAdmin()
+        || (isElPixel() && resource.data.authorEmail.lower() == request.auth.token.email.lower());
+      allow update: if isAdmin();
+    }
+  }
+}
