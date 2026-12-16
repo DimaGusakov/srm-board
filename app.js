@@ -3,6 +3,8 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   signOut,
   onAuthStateChanged
 } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
@@ -202,7 +204,11 @@ function renderGoogleSignInButton() {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
       const code = err?.code || '';
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+      if (code === 'auth/popup-blocked') {
+        authStatusText.textContent = 'Перенаправление на Google...';
+        await signInWithRedirect(auth, googleProvider);
+        return;
+      } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         showAuthError('');
       } else if (code === 'auth/unauthorized-domain') {
         showAuthError(`Домен ${window.location.hostname} не добавлен в Authorized domains в Firebase Console.`);
@@ -289,6 +295,12 @@ function subscribeRealtimeData() {
 
 function initFirebaseAuth() {
   renderGoogleSignInButton();
+
+  getRedirectResult(auth).catch((err) => {
+    if (err?.code && err.code !== 'auth/null-user') {
+      showAuthError(err?.message || 'Ошибка входа через Google.');
+    }
+  });
 
   onAuthStateChanged(auth, async (fbUser) => {
     authReady = true;
